@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Your Expenses — SmartExpense Tracker</title>
+  <meta name="description" content="View, filter, edit and export your saved expenses." />
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#121a33;
+      --muted:#9fb0d0;
+      --text:#eaf0ff;
+      --accent:#6ee7ff;
+      --accent2:#a78bfa;
+      --danger:#fb7185;
+      --success:#34d399;
+      --border:rgba(255,255,255,.08);
+      --shadow: 0 18px 60px rgba(0,0,0,.35);
+      --radius:16px;
+      --focus: 0 0 0 3px rgba(110,231,255,.25);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 10% -10%, rgba(167,139,250,.35), transparent 60%),
+                  radial-gradient(900px 480px at 90% 0%, rgba(110,231,255,.25), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+    header{
+      position:sticky; top:0; z-index:5;
+      backdrop-filter: blur(10px);
+      background: rgba(11,16,32,.55);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1000px; margin:0 auto; padding:16px 16px;}
+    .topbar{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+    .brand{display:flex; flex-direction:column; gap:4px;}
+    .brand h1{margin:0; font-size:17px; letter-spacing:.2px;}
+    .brand p{margin:0; color:var(--muted); font-size:12px}
+
+    .back-link{
+      display:inline-flex; align-items:center; gap:7px;
+      color:var(--muted); font-size:13px; text-decoration:none;
+      border:1px solid var(--border);
+      padding:8px 13px; border-radius:10px;
+      background: rgba(11,16,32,.25);
+      transition: color .18s, border-color .18s;
+      min-height:44px;
+    }
+    .back-link:hover{color:var(--accent); border-color:rgba(110,231,255,.35)}
+
+    main{padding:20px 0 46px;}
+
+    .card{
+      background: linear-gradient(180deg, rgba(18,26,51,.85), rgba(18,26,51,.6));
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:16px 16px 12px;
+      border-bottom:1px solid var(--border);
+      gap:12px; flex-wrap:wrap;
+    }
+    .card .hd h2{margin:0; font-size:15px; letter-spacing:.2px}
+    .card .hd .sub{color:var(--muted); font-size:12.5px}
+    .card .bd{padding:16px;}
+
+    .btn{
+      border-radius:12px;
+      border:1px solid var(--border);
+      padding:10px 14px;
+      background: rgba(11,16,32,.25);
+      color:var(--text);
+      cursor:pointer;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      user-select:none;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      font-weight:650;
+      letter-spacing:.1px;
+      min-height:40px;
+      font-size:13px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover{background: rgba(18,26,51,.65); border-color: rgba(110,231,255,.28)}
+    .btn:active{transform: translateY(1px)}
+    .btn-primary{
+      background: linear-gradient(135deg, rgba(110,231,255,.2), rgba(167,139,250,.18));
+      border-color: rgba(110,231,255,.35);
+    }
+    .btn-danger{border-color: rgba(251,113,133,.35)}
+    .btn-danger:hover{background:rgba(251,113,133,.1)}
+
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+
+    /* Filters */
+    .filters{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      padding:12px 16px;
+      border-bottom:1px solid var(--border);
+      background: rgba(11,16,32,.18);
+    }
+    .filter-field{display:flex; flex-direction:column; gap:4px;}
+    .filter-field label{font-size:11px; color:var(--muted); font-weight:700}
+    .filter-field select, .filter-field input{
+      border-radius:10px;
+      border:1px solid var(--border);
+      padding:8px 10px;
+      background: rgba(11,16,32,.35);
+      color:var(--text);
+      outline:none;
+      font-size:13px;
+      min-width:120px;
+    }
+    .filter-field select:focus, .filter-field input:focus{box-shadow: var(--focus); border-color: rgba(110,231,255,.45)}
+
+    /* Stats row */
+    .stats-row{
+      display:flex; gap:16px; flex-wrap:wrap;
+      padding:14px 16px;
+      border-bottom:1px solid var(--border);
+    }
+    .sstat{
+      display:flex; flex-direction:column; gap:2px;
+    }
+    .sstat .sk{font-size:11px; color:var(--muted); font-weight:700}
+    .sstat .sv{font-size:18px; font-weight:800;}
+
+    /* Table */
+    .table-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch; width:100%;}
+    table{width:100%; border-collapse:collapse;}
+    th, td{padding:11px 10px; text-align:left; border-bottom:1px solid rgba(255,255,255,.06); font-size:13px;}
+    th{color:var(--muted); font-weight:700; white-space:nowrap;}
+    td{white-space:nowrap;}
+
+    .badge{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:5px 9px; border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(11,16,32,.25);
+      font-size:11px; color:var(--muted); white-space:nowrap;
+    }
+    .badge i{width:8px; height:8px; border-radius:50%; display:inline-block}
+    .cat-Food i{background:#f59e0b} .cat-Transport i{background:#6ee7ff} .cat-Shopping i{background:#a78bfa}
+    .cat-Bills i{background:#fb7185} .cat-Health i{background:#34d399} .cat-Entertainment i{background:#f472b6}
+    .cat-Education i{background:#38bdf8} .cat-Travel i{background:#fb923c} .cat-Other i{background:#9fb0d0}
+
+    .hint{color:var(--muted); font-size:12px; line-height:1.4}
+    .empty{color:var(--muted); font-size:14px; padding:32px 0; text-align:center;}
+    .divider{height:1px; background: var(--border); margin:14px 0;}
+
+    .footer{
+      color:var(--muted);
+      font-size:12.5px;
+      padding:14px 0 0;
+      text-align:center;
+    }
+
+    /* Row highlight on hover */
+    tbody tr{transition: background .12s;}
+    tbody tr:hover{background:rgba(110,231,255,.04);}
+
+    /* Pagination */
+    .pagination{
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      padding:14px 16px;
+      border-top:1px solid var(--border);
+    }
+    .page-btn{
+      border-radius:8px; border:1px solid var(--border); padding:6px 12px;
+      background:rgba(11,16,32,.25); color:var(--text); cursor:pointer;
+      font-size:12px; font-weight:700; transition: background .15s, border-color .15s;
+      min-width:36px; text-align:center;
+    }
+    .page-btn:hover{background:rgba(110,231,255,.1); border-color:rgba(110,231,255,.3)}
+    .page-btn.active{background:rgba(110,231,255,.18); border-color:rgba(110,231,255,.4); color:var(--accent)}
+    .page-btn:disabled{opacity:.3; cursor:not-allowed}
+    .page-info{font-size:12px; color:var(--muted)}
+
+    /* Mobile */
+    @media (max-width: 640px){
+      .wrap{padding:12px;}
+      .topbar{gap:8px;}
+      .brand h1{font-size:15px;}
+      .filters{flex-direction:column; gap:8px;}
+      .filter-field select, .filter-field input{min-width:100%;}
+      .stats-row{gap:10px;}
+      .sstat .sv{font-size:15px;}
+      .card .hd{flex-direction:column; align-items:flex-start; gap:8px;}
+    }
+    @media (max-width: 768px){
+      input, select{font-size:16px;}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <a href="index.html" class="back-link" aria-label="Back to Tracker">← Back to Tracker</a>
+        <h1>Your Expenses</h1>
+        <p>View, filter, edit, and export all your saved expenses.</p>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" type="button" id="btnExport">⬇ Export JSON</button>
+        <button class="btn btn-danger" type="button" id="btnDeleteAll">🧹 Delete All</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <!-- Filters -->
+      <div class="filters">
+        <div class="filter-field">
+          <label for="filterCategory">Category</label>
+          <select id="filterCategory">
+            <option value="">All categories</option>
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Shopping</option>
+            <option>Bills</option>
+            <option>Health</option>
+            <option>Entertainment</option>
+            <option>Education</option>
+            <option>Travel</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filterMethod">Method</label>
+          <select id="filterMethod">
+            <option value="">All methods</option>
+            <option>Cash</option>
+            <option>Card</option>
+            <option>UPI</option>
+            <option>Bank Transfer</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filterMonth">Month</label>
+          <input id="filterMonth" type="month" />
+        </div>
+        <div class="filter-field">
+          <label for="filterSearch">Search</label>
+          <input id="filterSearch" type="text" placeholder="Search description…" />
+        </div>
+        <button class="btn" type="button" id="btnClearFilters" style="margin-top:auto;">✕ Clear</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="sstat">
+          <div class="sk">Showing</div>
+          <div class="sv" id="statCount">0</div>
+        </div>
+        <div class="sstat">
+          <div class="sk">Total amount</div>
+          <div class="sv" id="statFilterTotal">₹0</div>
+        </div>
+        <div class="sstat">
+          <div class="sk">Avg per expense</div>
+          <div class="sv" id="statAvg">₹0</div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="bd" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="padding-left:16px;">#</th>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenseBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty" style="display:none;">No expenses match your filters.</div>
+        </div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+
+    <div class="footer">Built with plain HTML/CSS/JS • Local storage • ML demo</div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'smartExpenseTracker_v1';
+    const PER_PAGE = 15;
+    let allExpenses = [];
+    let filtered = [];
+    let currentPage = 1;
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(raw){
+          const parsed = JSON.parse(raw);
+          allExpenses = parsed.expenses || [];
+        }
+      } catch(e){
+        console.warn('load failed', e);
+      }
+    }
+
+    function saveBack(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        parsed.expenses = allExpenses;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      } catch(e){ console.warn('save failed', e); }
+    }
+
+    function currency(n){
+      const num = Number(n||0);
+      return '₹' + num.toLocaleString('en-IN', {maximumFractionDigits:2, minimumFractionDigits: (num%1?2:0)});
+    }
+
+    function escapeHtml(s){
+      return (s||'').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":"&#39;",'"':'&quot;'}[c]));
+    }
+
+    function applyFilters(){
+      const cat = document.getElementById('filterCategory').value;
+      const method = document.getElementById('filterMethod').value;
+      const month = document.getElementById('filterMonth').value;
+      const search = document.getElementById('filterSearch').value.toLowerCase().trim();
+
+      filtered = allExpenses.filter(e => {
+        if(cat && e.category !== cat) return false;
+        if(method && e.method !== method) return false;
+        if(month && e.date && !e.date.startsWith(month)) return false;
+        if(search && !(e.desc||'').toLowerCase().includes(search) && !(e.note||'').toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      // Sort by date descending
+      filtered.sort((a,b) => (b.date||'').localeCompare(a.date||''));
+      currentPage = 1;
+      renderTable();
+      renderStats();
+    }
+
+    function renderStats(){
+      const total = filtered.reduce((s,e) => s + Number(e.amount||0), 0);
+      const avg = filtered.length ? total / filtered.length : 0;
+      document.getElementById('statCount').textContent = filtered.length;
+      document.getElementById('statFilterTotal').textContent = currency(total);
+      document.getElementById('statAvg').textContent = currency(avg);
+    }
+
+    function renderTable(){
+      const body = document.getElementById('expenseBody');
+      const empty = document.getElementById('emptyState');
+      body.innerHTML = '';
+
+      if(filtered.length === 0){
+        empty.style.display = 'block';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+      empty.style.display = 'none';
+
+      const totalPages = Math.ceil(filtered.length / PER_PAGE);
+      if(currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * PER_PAGE;
+      const pageItems = filtered.slice(start, start + PER_PAGE);
+
+      pageItems.forEach((ex, i) => {
+        const tr = document.createElement('tr');
+        const catClass = 'cat-' + (ex.category || 'Other').replace(/\s+/g,'');
+        tr.innerHTML = `
+          <td style="padding-left:16px; color:var(--muted); font-size:12px;">${start + i + 1}</td>
+          <td>${ex.date || ''}</td>
+          <td>
+            ${escapeHtml(ex.desc || '')}
+            ${ex.note ? `<div class="hint" style="margin-top:2px;">📝 ${escapeHtml(ex.note)}</div>` : ''}
+          </td>
+          <td><span class="badge ${catClass}"><i></i>${escapeHtml(ex.category || 'Other')}</span></td>
+          <td><b>${currency(ex.amount)}</b></td>
+          <td>${escapeHtml(ex.method || '')}</td>
+          <td>
+            <button class="btn btn-danger" type="button" data-action="del" data-id="${ex.id}" title="Delete this expense">🗑</button>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+
+      // Wire delete buttons
+      body.querySelectorAll('button[data-action="del"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-id');
+          if(!confirm('Delete this expense?')) return;
+          allExpenses = allExpenses.filter(e => e.id !== id);
+          saveBack();
+          applyFilters();
+        });
+      });
+
+      // Pagination
+      renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages){
+      const pag = document.getElementById('pagination');
+      if(totalPages <= 1){ pag.innerHTML = ''; return; }
+
+      let html = '';
+      html += `<button class="page-btn" id="pagePrev" ${currentPage===1?'disabled':''}>‹ Prev</button>`;
+
+      for(let p = 1; p <= totalPages; p++){
+        if(totalPages > 7 && p > 3 && p < totalPages - 1 && Math.abs(p - currentPage) > 1){
+          if(p === 4 || p === totalPages - 2) html += `<span class="page-info">…</span>`;
+          continue;
+        }
+        html += `<button class="page-btn ${p===currentPage?'active':''}" data-page="${p}">${p}</button>`;
+      }
+
+      html += `<button class="page-btn" id="pageNext" ${currentPage===totalPages?'disabled':''}>Next ›</button>`;
+      pag.innerHTML = html;
+
+      pag.querySelectorAll('[data-page]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentPage = Number(btn.getAttribute('data-page'));
+          renderTable();
+        });
+      });
+      const prev = document.getElementById('pagePrev');
+      const next = document.getElementById('pageNext');
+      if(prev) prev.addEventListener('click', () => { if(currentPage > 1){ currentPage--; renderTable(); } });
+      if(next) next.addEventListener('click', () => { if(currentPage < totalPages){ currentPage++; renderTable(); } });
+    }
+
+    function exportJSON(){
+      const payload = {expenses: allExpenses, exportedAt: new Date().toISOString()};
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smart-expense-export.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function deleteAll(){
+      if(!confirm('Delete ALL expenses? This cannot be undone.')) return;
+      allExpenses = [];
+      saveBack();
+      applyFilters();
+    }
+
+    // Init
+    document.addEventListener('DOMContentLoaded', () => {
+      load();
+      applyFilters();
+
+      // Filters
+      document.getElementById('filterCategory').addEventListener('change', applyFilters);
+      document.getElementById('filterMethod').addEventListener('change', applyFilters);
+      document.getElementById('filterMonth').addEventListener('change', applyFilters);
+      document.getElementById('filterSearch').addEventListener('input', applyFilters);
+      document.getElementById('btnClearFilters').addEventListener('click', () => {
+        document.getElementById('filterCategory').value = '';
+        document.getElementById('filterMethod').value = '';
+        document.getElementById('filterMonth').value = '';
+        document.getElementById('filterSearch').value = '';
+        applyFilters();
+      });
+
+      // Actions
+      document.getElementById('btnExport').addEventListener('click', exportJSON);
+      document.getElementById('btnDeleteAll').addEventListener('click', deleteAll);
+    });
+  </script>
+</body>
+</html>

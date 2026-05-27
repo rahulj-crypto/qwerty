@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SmartExpense Tracker (AI)</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#121a33;
+      --muted:#9fb0d0;
+      --text:#eaf0ff;
+      --accent:#6ee7ff;
+      --accent2:#a78bfa;
+      --danger:#fb7185;
+      --success:#34d399;
+      --border:rgba(255,255,255,.08);
+      --shadow: 0 18px 60px rgba(0,0,0,.35);
+      --radius:16px;
+      --focus: 0 0 0 3px rgba(110,231,255,.25);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 10% -10%, rgba(167,139,250,.35), transparent 60%),
+                  radial-gradient(900px 480px at 90% 0%, rgba(110,231,255,.25), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+    header{
+      position:sticky; top:0; z-index:5;
+      backdrop-filter: blur(10px);
+      background: rgba(11,16,32,.55);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1200px; margin:0 auto; padding:16px 16px;}
+    .topbar{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+    .brand{display:flex; flex-direction:column; gap:4px;}
+    .brand h1{margin:0; font-size:17px; letter-spacing:.2px;}
+    .brand p{margin:0; color:var(--muted); font-size:12px}
+    .pillrow{display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;}
+    .home-link{
+      display:inline-flex; align-items:center; gap:7px;
+      color:var(--muted); font-size:13px; text-decoration:none;
+      border:1px solid var(--border);
+      padding:8px 13px; border-radius:10px;
+      background: rgba(11,16,32,.25);
+      transition: color .18s, border-color .18s;
+      min-height:44px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .home-link:hover{color:var(--accent); border-color:rgba(110,231,255,.35)}
+    .pill{
+      display:flex; align-items:center; gap:8px;
+      border:1px solid var(--border);
+      background:rgba(18,26,51,.55);
+      padding:8px 12px; border-radius:999px;
+      color:var(--muted); font-size:12px;
+    }
+    .dot{width:9px; height:9px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px rgba(110,231,255,.15)}
+
+    main{padding:20px 0 46px;}
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:16px;
+      max-width:900px;
+      margin:0 auto;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(18,26,51,.85), rgba(18,26,51,.6));
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:16px 16px 12px;
+      border-bottom:1px solid var(--border);
+      gap:12px;
+    }
+    .card .hd h2{margin:0; font-size:15px; letter-spacing:.2px}
+    .card .hd .sub{color:var(--muted); font-size:12.5px}
+    .card .bd{padding:16px;}
+
+    .row{display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+
+    .field{flex:1; min-width:170px; display:flex; flex-direction:column; gap:7px;}
+    label{font-size:12px; color:var(--muted)}
+    input, select, textarea{
+      width:100%;
+      border-radius:12px;
+      border:1px solid var(--border);
+      padding:11px 12px;
+      background: rgba(11,16,32,.35);
+      color:var(--text);
+      outline:none;
+    }
+    input:focus, select:focus, textarea:focus{box-shadow: var(--focus); border-color: rgba(110,231,255,.45)}
+    textarea{min-height:42px; resize:vertical}
+
+    .btn{
+      border-radius:12px;
+      border:1px solid var(--border);
+      padding:11px 14px;
+      background: rgba(11,16,32,.25);
+      color:var(--text);
+      cursor:pointer;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      user-select:none;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      font-weight:650;
+      letter-spacing:.1px;
+      min-height:44px;
+      font-size:13px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover{background: rgba(18,26,51,.65); border-color: rgba(110,231,255,.28)}
+    .btn:active{transform: translateY(1px)}
+    .btn-primary{
+      background: linear-gradient(135deg, rgba(110,231,255,.2), rgba(167,139,250,.18));
+      border-color: rgba(110,231,255,.35);
+    }
+    .btn-danger{border-color: rgba(251,113,133,.35)}
+
+    table{width:100%; border-collapse:collapse;}
+    th, td{padding:10px 8px; text-align:left; border-bottom:1px solid rgba(255,255,255,.06); font-size:13px; white-space:nowrap;}
+    th{color:var(--muted); font-weight:700}
+    .table-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch; width:100%;}
+    .badge{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:5px 9px; border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(11,16,32,.25);
+      font-size:11px; color:var(--muted); white-space:nowrap;
+    }
+    .badge i{width:8px; height:8px; border-radius:50%; background: var(--accent2); display:inline-block}
+
+    .statgrid{display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;}
+    @media (max-width: 560px){ .statgrid{grid-template-columns: 1fr;}}
+    .stat{
+      border:1px solid var(--border);
+      background: rgba(11,16,32,.25);
+      border-radius:14px;
+      padding:12px;
+    }
+    .stat .k{color:var(--muted); font-size:12px}
+    .stat .v{font-size:18px; font-weight:800; margin-top:4px}
+
+    .ai{
+      border:1px dashed rgba(110,231,255,.35);
+      background: rgba(110,231,255,.07);
+      border-radius:14px;
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .ai .msg{color:var(--text); font-size:13px; line-height:1.35}
+    .ai .meta{color:var(--muted); font-size:12px; display:flex; gap:10px; flex-wrap:wrap}
+    .spark{
+      width:100%; height:86px;
+      background: linear-gradient(180deg, rgba(167,139,250,.14), transparent);
+      border:1px solid rgba(167,139,250,.25);
+      border-radius:14px;
+      display:flex; align-items:center; justify-content:center;
+      color:var(--muted); font-weight:700; letter-spacing:.2px;
+    }
+
+    .footer{
+      color:var(--muted);
+      font-size:12.5px;
+      padding:14px 0 0;
+      text-align:center;
+    }
+
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      border:1px solid var(--border);
+      padding:2px 7px; border-radius:10px; background: rgba(11,16,32,.35);
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .list{display:flex; flex-direction:column; gap:10px;}
+    .empty{color:var(--muted); font-size:13px; padding:10px 0}
+
+    .hint{color:var(--muted); font-size:12.5px; line-height:1.4}
+
+    .switch{
+      display:flex; align-items:center; gap:10px;
+      border:1px solid var(--border);
+      background: rgba(11,16,32,.25);
+      padding:10px 12px; border-radius:14px;
+    }
+    .toggle{appearance:none; width:44px; height:26px; border-radius:999px; position:relative; border:1px solid var(--border); background: rgba(255,255,255,.04); cursor:pointer;}
+    .toggle::after{content:""; position:absolute; top:50%; left:4px; transform: translateY(-50%);
+      width:18px; height:18px; border-radius:50%; background: rgba(255,255,255,.6); transition:left .18s ease, background .18s ease;
+    }
+    .toggle:checked{background: rgba(110,231,255,.12); border-color: rgba(110,231,255,.35)}
+    .toggle:checked::after{left:22px; background: rgba(110,231,255,.95)}
+
+    .divider{height:1px; background: var(--border); margin:14px 0;}
+
+    .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0}
+
+    /* ── Custom Calendar Picker ───────────────────── */
+    .date-picker-wrap{ position:relative; display:flex; flex-direction:column; gap:7px; flex:1; min-width:200px; }
+    .date-trigger{
+      width:100%;
+      border-radius:12px;
+      border:1px solid var(--border);
+      padding:13px 16px;
+      background: rgba(11,16,32,.35);
+      color:var(--text);
+      outline:none;
+      cursor:pointer;
+      text-align:left;
+      font-size:15px;
+      display:flex; align-items:center; gap:10px;
+      transition: border-color .18s, box-shadow .18s;
+      min-height:48px;
+    }
+    .date-trigger:focus, .date-trigger:hover{ box-shadow: var(--focus); border-color: rgba(110,231,255,.45); }
+    .date-trigger .cal-icon{ font-size:20px; flex-shrink:0; }
+    .date-trigger .date-val{ flex:1; font-weight:600; }
+
+    .cal-popup{
+      position:absolute; top:calc(100% + 8px); left:0; z-index:99;
+      background: linear-gradient(160deg, rgba(18,26,60,.98), rgba(11,16,40,.98));
+      border:1px solid rgba(110,231,255,.2);
+      border-radius:18px;
+      box-shadow: 0 24px 64px rgba(0,0,0,.55), 0 0 0 1px rgba(110,231,255,.08);
+      padding:20px;
+      width:340px;
+      display:none;
+      backdrop-filter: blur(14px);
+      animation: calFadeIn .15s ease;
+    }
+    .cal-popup.open{ display:block; }
+    @keyframes calFadeIn{
+      from{ opacity:0; transform:translateY(-6px) scale(.97); }
+      to{ opacity:1; transform:translateY(0) scale(1); }
+    }
+    .cal-header{
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:12px;
+    }
+    .cal-header .cal-nav{
+      background:none; border:1px solid var(--border); color:var(--muted);
+      border-radius:8px; cursor:pointer; padding:4px 9px; font-size:16px;
+      transition: color .15s, border-color .15s;
+    }
+    .cal-header .cal-nav:hover{ color:var(--accent); border-color:rgba(110,231,255,.4); }
+    .cal-header .cal-month-yr{
+      font-weight:800; font-size:14px; color:var(--text);
+      cursor:pointer; padding:4px 8px; border-radius:8px;
+      transition: background .15s;
+    }
+    .cal-header .cal-month-yr:hover{ background:rgba(110,231,255,.08); }
+    .cal-days-grid{
+      display:grid; grid-template-columns: repeat(7, 1fr); gap:3px;
+    }
+    .cal-dow{
+      text-align:center; font-size:11px; font-weight:700;
+      color:var(--muted); padding:4px 0; letter-spacing:.4px;
+    }
+    .cal-day{
+      text-align:center; font-size:14px; padding:9px 4px;
+      border-radius:8px; cursor:pointer;
+      border:1px solid transparent;
+      color:var(--text);
+      transition: background .12s, color .12s, border-color .12s;
+      user-select:none;
+    }
+    .cal-day:hover{ background: rgba(110,231,255,.13); border-color: rgba(110,231,255,.25); color:var(--accent); }
+    .cal-day.today{ border-color: rgba(167,139,250,.45); color:var(--accent2); font-weight:800; }
+    .cal-day.selected{ background: linear-gradient(135deg,rgba(110,231,255,.28),rgba(167,139,250,.22)); border-color:rgba(110,231,255,.55); color:#fff; font-weight:800; }
+    .cal-day.other-month{ color: rgba(159,176,208,.35); }
+    .cal-day.other-month:hover{ background: rgba(110,231,255,.05); }
+    .cal-day.disabled{ opacity:.3; cursor:not-allowed; pointer-events:none; }
+    .cal-today-btn{
+      margin-top:10px; width:100%;
+      background: rgba(110,231,255,.08); border:1px solid rgba(110,231,255,.25);
+      border-radius:10px; color:var(--accent); cursor:pointer; padding:7px;
+      font-size:12px; font-weight:700;
+      transition: background .15s;
+    }
+    .cal-today-btn:hover{ background:rgba(110,231,255,.16); }
+
+    /* ── AI Suggestions Panel ───────────────────── */
+    .suggestion-panel{
+      display:flex; flex-direction:column; gap:10px;
+      margin-top:14px;
+    }
+    .suggestion-card{
+      border-radius:14px;
+      border:1px solid var(--border);
+      padding:12px 14px;
+      display:flex; align-items:flex-start; gap:10px;
+      background: rgba(11,16,32,.3);
+      animation: suggFadeIn .25s ease;
+    }
+    @keyframes suggFadeIn{
+      from{ opacity:0; transform:translateY(4px); }
+      to{ opacity:1; transform:translateY(0); }
+    }
+    .suggestion-card.tip{ border-color: rgba(110,231,255,.2); background: rgba(110,231,255,.06); }
+    .suggestion-card.warn{ border-color: rgba(251,191,36,.25); background: rgba(251,191,36,.06); }
+    .suggestion-card.alert{ border-color: rgba(251,113,133,.25); background: rgba(251,113,133,.06); }
+    .suggestion-card.good{ border-color: rgba(52,211,153,.25); background: rgba(52,211,153,.06); }
+    .sugg-icon{ font-size:20px; line-height:1; flex-shrink:0; margin-top:1px; }
+    .sugg-body{ flex:1; }
+    .sugg-title{ font-weight:800; font-size:13px; margin-bottom:3px; }
+    .sugg-text{ font-size:12.5px; color:var(--muted); line-height:1.5; }
+    .sugg-value{ font-size:12px; font-weight:700; margin-top:4px; }
+    .sugg-tip{ background: rgba(110,231,255,.07); border: 1px solid rgba(110,231,255,.15); border-radius:8px; padding:4px 8px; margin-top:6px; font-size:11.5px; color:var(--accent); }
+    .suggestions-empty{ color:var(--muted); font-size:13px; text-align:center; padding:16px 0; }
+    .cat-bar-wrap{ margin-top:8px; }
+    .cat-bar-row{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+    .cat-bar-label{ font-size:11px; color:var(--muted); width:72px; flex-shrink:0; }
+    .cat-bar-track{ flex:1; height:6px; background:rgba(255,255,255,.06); border-radius:99px; overflow:hidden; }
+    .cat-bar-fill{ height:100%; border-radius:99px; transition: width .5s ease; }
+    .cat-bar-amt{ font-size:11px; color:var(--text); width:55px; text-align:right; flex-shrink:0; }
+
+    /* ── Mobile-first responsive overrides ───────────────────── */
+    @media (max-width: 640px){
+      .wrap{ padding:12px 12px; }
+      header .wrap{ padding:12px 12px; }
+      .topbar{ gap:8px; }
+      .brand h1{ font-size:15px; }
+      .brand p{ font-size:11px; display:none; } /* hide subtitle on tiny screens */
+      .pillrow{ gap:6px; }
+      .pill{ font-size:11px; padding:6px 10px; }
+      .pill .kbd{ display:none; } /* hide kbd chips on mobile */
+
+      main{ padding:12px 0 32px; }
+      .grid{ gap:12px; }
+
+      /* Form rows stack vertically */
+      .row{ gap:10px; }
+      .field{ min-width:100%; }
+
+      /* Card header stacks */
+      .card .hd{ flex-direction:column; align-items:flex-start; gap:10px; }
+      .card .hd .row{ width:100%; }
+      .card .hd .row .btn{ flex:1; }
+
+      /* Form action row */
+      .card .bd .row[style*="justify-content:space-between"]{ flex-direction:column; gap:10px; }
+      .card .bd .row[style*="justify-content:space-between"] > .row{ width:100%; }
+      .card .bd .row[style*="justify-content:space-between"] .btn{ flex:1; }
+      .switch{ width:100%; }
+
+      /* Expense list action row */
+      .card .bd .row[style*="justify-content:space-between"] + div .row{ flex-direction:column; }
+
+      /* Stat grid 2-col on mobile */
+      .statgrid{ grid-template-columns: repeat(2, 1fr); gap:8px; }
+      .stat .v{ font-size:16px; }
+
+      /* AI tools button row */
+      .card .bd .row[style*="justify-content:space-between"] .btn{ width:100%; }
+
+      /* Expenses list header on mobile */
+      .card .bd > .row[style*="justify-content:space-between"]{ flex-direction:column; align-items:flex-start; }
+      .card .bd > .row[style*="justify-content:space-between"] > .row{ width:100%; }
+      .card .bd > .row[style*="justify-content:space-between"] > .row .btn{ flex:1; }
+
+      .date-picker-wrap{ max-width:100%; }
+      .cal-popup{ width:calc(100vw - 40px); max-width:280px; }
+    }
+
+    @media (max-width: 400px){
+      .brand h1{ font-size:14px; }
+      .home-link{ font-size:12px; padding:7px 10px; }
+      .statgrid{ grid-template-columns: 1fr 1fr; }
+      .stat .v{ font-size:15px; }
+      input, select, textarea{ font-size:16px; } /* prevent iOS zoom */
+    }
+
+    /* Ensure inputs don't zoom on iOS (font-size >= 16px) */
+    @media (max-width: 768px){
+      input, select, textarea{ font-size:16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .btn:active{ transform:none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <a href="home.html" class="home-link" id="back-home-link" aria-label="Back to Home">← Home</a>
+        <h1>SmartExpense Tracker</h1>
+        <p>AI-assisted expense categorization, insights, and budget alerts (offline demo).</p>
+      </div>
+      <div class="pillrow">
+        <div class="pill"><span class="dot"></span>Local ML (Naive Bayes)</div>
+        <div class="pill">AI Tools: <span class="kbd">Train</span> <span class="kbd">Predict</span> <span class="kbd">Summarize</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <!-- Left: Add expense + list -->
+      <section class="card">
+        <div class="hd">
+          <div>
+            <h2>Add an expense</h2>
+            <div class="sub">Use description to auto-suggest category via ML.</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-primary" id="btnAutoCategorize" type="button" title="Predict category from description">✨ Auto-categorize</button>
+          </div>
+        </div>
+        <div class="bd">
+          <form id="expenseForm" autocomplete="off">
+            <div class="row">
+              <div class="field">
+                <label for="desc">Description</label>
+                <input id="desc" name="desc" placeholder="e.g., Uber trip to office" required maxlength="120" />
+              </div>
+              <div class="field" style="max-width:220px;">
+                <label for="amount">Amount</label>
+                <input id="amount" name="amount" type="number" step="0.01" placeholder="e.g., 12.99" required min="0" />
+              </div>
+              <div class="date-picker-wrap" id="datePickerWrap">
+                <label for="dateTrigger">Date</label>
+                <button type="button" class="date-trigger" id="dateTrigger" aria-haspopup="true" aria-expanded="false" aria-label="Select date">
+                  <span class="cal-icon">📅</span>
+                  <span class="date-val" id="dateDisplay">Select a date</span>
+                </button>
+                <input type="hidden" id="date" name="date" required />
+                <!-- Calendar popup -->
+                <div class="cal-popup" id="calPopup" role="dialog" aria-label="Date picker">
+                  <div class="cal-header">
+                    <button type="button" class="cal-nav" id="calPrev" aria-label="Previous month">‹</button>
+                    <span class="cal-month-yr" id="calMonthYr">May 2026</span>
+                    <button type="button" class="cal-nav" id="calNext" aria-label="Next month">›</button>
+                  </div>
+                  <div class="cal-days-grid" id="calGrid">
+                    <div class="cal-dow">Su</div><div class="cal-dow">Mo</div><div class="cal-dow">Tu</div>
+                    <div class="cal-dow">We</div><div class="cal-dow">Th</div><div class="cal-dow">Fr</div><div class="cal-dow">Sa</div>
+                  </div>
+                  <button type="button" class="cal-today-btn" id="calTodayBtn">📍 Today</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:12px;">
+              <div class="field">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                  <option value="">(AI suggested)</option>
+                  <option>Food</option>
+                  <option>Transport</option>
+                  <option>Shopping</option>
+                  <option>Bills</option>
+                  <option>Health</option>
+                  <option>Entertainment</option>
+                  <option>Education</option>
+                  <option>Travel</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field" style="max-width:260px;">
+                <label for="method">Payment method</label>
+                <select id="method" name="method">
+                  <option>Cash</option>
+                  <option>Card</option>
+                  <option>UPI</option>
+                  <option>Bank Transfer</option>
+                </select>
+              </div>
+              <div class="field" style="max-width:250px;">
+                <label for="note">Note (optional)</label>
+                <input id="note" name="note" placeholder="e.g., team lunch" />
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:14px; justify-content:space-between;">
+              <div class="row" style="gap:10px;">
+                <button class="btn btn-primary" type="submit">➕ Save expense</button>
+                <button class="btn" type="button" id="btnClearForm">Clear</button>
+              </div>
+              <div class="row">
+                <div class="switch">
+                  <input class="toggle" id="toggleAutoTrain" type="checkbox" checked />
+                  <div>
+                    <div style="font-weight:800; font-size:13px;">Auto-train</div>
+                    <div class="hint">When saving, ML learns your labels.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="hint">
+              Tip: Click <b>Auto-categorize</b>. If it’s wrong, choose the correct category then save—ML improves.
+            </div>
+          </form>
+
+          <div class="divider"></div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:850;">Your expenses</div>
+              <div class="hint">Stored locally in your browser.</div>
+            </div>
+            <div class="row" style="gap:10px;">
+              <a href="expenses.html" class="btn btn-primary" id="btnShowExpenses" style="text-decoration:none; font-size:14px; padding:12px 22px;">
+                📋 Show Expenses
+              </a>
+              <button class="btn btn-danger" type="button" id="btnReset">🧹 Reset</button>
+            </div>
+          </div>
+          <div id="expenseCount" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
+        </div>
+      </section>
+
+      <!-- Insights -->
+        <section class="card">
+          <div class="hd">
+            <div>
+              <h2>Insights</h2>
+              <div class="sub">Budget & trend predictions (heuristic + ML demo).</div>
+            </div>
+          </div>
+          <div class="bd">
+            <div class="statgrid">
+              <div class="stat">
+                <div class="k">Total (all time)</div>
+                <div class="v" id="statTotal">₹0</div>
+              </div>
+              <div class="stat">
+                <div class="k">This month</div>
+                <div class="v" id="statMonth">₹0</div>
+              </div>
+              <div class="stat">
+                <div class="k">Top category</div>
+                <div class="v" id="statTopCat">—</div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="field">
+              <label for="budget">Monthly budget</label>
+              <input id="budget" type="number" step="0.01" min="0" placeholder="e.g., 5000" value="5000" />
+            </div>
+
+            <div class="ai" style="margin-top:12px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div>
+                  <div style="font-weight:900;">Budget AI</div>
+                  <div class="meta">Status updates based on your recorded spend.</div>
+                </div>
+                <button class="btn" type="button" id="btnRefreshInsights">🔄 Refresh</button>
+              </div>
+              <div class="msg" id="budgetMsg">Add expenses to see budget alerts.</div>
+              <div class="spark" id="trendViz">Trend visualization</div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- AI Suggestions -->
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <div style="font-weight:900; font-size:13px;">🤖 Smart Suggestions</div>
+              <button class="btn" type="button" id="btnRefreshSuggestions" style="font-size:11px; padding:6px 10px; min-height:32px;">✨ Analyze</button>
+            </div>
+            <div class="suggestion-panel" id="suggestionPanel">
+              <div class="suggestions-empty">Add expenses and click Analyze to get personalized suggestions.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="hd">
+            <div>
+              <h2>AI Tools</h2>
+              <div class="sub">Train → Predict → Summarize.</div>
+            </div>
+          </div>
+          <div class="bd">
+            <div class="row" style="justify-content:space-between;">
+              <button class="btn btn-primary" type="button" id="btnTrain">🧠 Train model</button>
+              <button class="btn" type="button" id="btnSummarize">🧾 Summarize</button>
+            </div>
+            <div class="divider"></div>
+            <div class="ai">
+              <div style="font-weight:900;">Model</div>
+              <div class="meta" id="modelMeta">Loading…</div>
+              <div class="msg" id="aiOutput">Train the model to enable predictions.</div>
+            </div>
+            <div class="divider"></div>
+            <div class="hint">
+              This demo uses a simple Naive Bayes classifier trained on your saved expenses (offline). Replace the summarizer with an LLM later.
+            </div>
+          </div>
+        </section>
+    </div>
+
+    <div class="footer">Built with plain HTML/CSS/JS • Local storage • ML demo</div>
+  </main>
+
+  <script>
+    // ---------------------------
+    // SmartExpenseTracker AI (Offline Demo)
+    // ---------------------------
+
+    const STORAGE_KEY = 'smartExpenseTracker_v1';
+
+    const CATEGORY_LIST = [
+      'Food','Transport','Shopping','Bills','Health','Entertainment','Education','Travel','Other'
+    ];
+
+    const state = {
+      expenses: [], // {id, date, desc, amount, category, method, note}
+      model: null,  // naive bayes
+      autoTrain: true,
+      trained: false
+    };
+
+    // Tokenization
+    function tokenize(text){
+      return (text||'')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g,' ')
+        .split(/\s+/)
+        .map(s=>s.trim())
+        .filter(Boolean);
+    }
+
+    // Naive Bayes multinomial with Laplace smoothing
+    function trainNaiveBayes(examples){
+      // examples: [{text, category}]
+      const classes = new Map();
+      const vocab = new Map();
+
+      for(const ex of examples){
+        const c = ex.category || 'Other';
+        if(!classes.has(c)) classes.set(c, {docCount:0, tokenCounts:new Map(), totalTokens:0});
+        const cl = classes.get(c);
+        cl.docCount += 1;
+        const tokens = tokenize(ex.text);
+        for(const t of tokens){
+          vocab.set(t, true);
+          cl.tokenCounts.set(t, (cl.tokenCounts.get(t)||0)+1);
+          cl.totalTokens += 1;
+        }
+      }
+
+      const vocabSize = vocab.size || 1;
+      let totalDocs = 0;
+      for(const c of classes.values()) totalDocs += c.docCount;
+
+      return {
+        type: 'naive-bayes-multinomial',
+        vocabSize,
+        classes: (()=>{
+          const obj = {};
+          for(const [k,v] of classes.entries()){
+            obj[k] = {
+              docCount: v.docCount,
+              tokenCounts: Object.fromEntries(v.tokenCounts.entries()),
+              totalTokens: v.totalTokens
+            };
+          }
+          return obj;
+        })(),
+        totalDocs
+      };
+    }
+
+    function predictCategory(model, text){
+      if(!model) return {category:'Other', confidence:0};
+      const tokens = tokenize(text);
+      const vocabSize = model.vocabSize || 1;
+      let best = {category:'Other', score:-Infinity};
+
+      for(const cat of Object.keys(model.classes)){
+        const cl = model.classes[cat];
+        const prior = Math.log((cl.docCount + 1) / (model.totalDocs + Object.keys(model.classes).length));
+        let score = prior;
+        for(const t of tokens){
+          const count = cl.tokenCounts[t] || 0;
+          // Laplace smoothing
+          score += Math.log((count + 1) / (cl.totalTokens + vocabSize));
+        }
+        if(score > best.score){
+          best = {category:cat, score};
+        }
+      }
+
+      // Soft-ish confidence by comparing to runner-up
+      let second = -Infinity;
+      for(const cat of Object.keys(model.classes)){
+        const cl = model.classes[cat];
+        const prior = Math.log((cl.docCount + 1) / (model.totalDocs + Object.keys(model.classes).length));
+        let score = prior;
+        for(const t of tokens){
+          const count = cl.tokenCounts[t] || 0;
+          score += Math.log((count + 1) / (cl.totalTokens + vocabSize));
+        }
+        if(cat !== best.category) second = Math.max(second, score);
+      }
+      const delta = best.score - second;
+      const confidence = Math.max(0, Math.min(1, 1 - Math.exp(-Math.max(0, delta)/5)));
+      return {category: best.category, confidence};
+    }
+
+    function todayISO(){
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const dd = String(d.getDate()).padStart(2,'0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function monthKey(isoDate){
+      const d = new Date(isoDate+'T00:00:00');
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    }
+
+    function currency(n){
+      const num = Number(n||0);
+      return '₹' + num.toLocaleString('en-IN', {maximumFractionDigits:2, minimumFractionDigits: (num%1?2:0)});
+    }
+
+    function uid(){
+      return Math.random().toString(16).slice(2) + Date.now().toString(16);
+    }
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(raw){
+          const parsed = JSON.parse(raw);
+          state.expenses = parsed.expenses || [];
+          state.model = parsed.model || null;
+          state.trained = Boolean(parsed.trained);
+          state.autoTrain = parsed.autoTrain ?? true;
+        } else {
+          state.expenses = [];
+          state.model = null;
+          state.trained = false;
+          state.autoTrain = true;
+        }
+      } catch(e){
+        console.warn('load failed', e);
+      }
+    }
+
+    function save(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        expenses: state.expenses,
+        model: state.model,
+        trained: state.trained,
+        autoTrain: state.autoTrain
+      }));
+    }
+
+    function renderExpenses(){
+      // Show expense count on index page
+      const el = document.getElementById('expenseCount');
+      if(el){
+        const n = state.expenses.length;
+        const total = state.expenses.reduce((s,e) => s + Number(e.amount||0), 0);
+        el.innerHTML = n > 0
+          ? `<span style="color:var(--accent);font-weight:700;">${n}</span> expense${n!==1?'s':''} saved • Total: <span style="color:var(--accent);font-weight:700;">${currency(total)}</span>`
+          : 'No expenses saved yet.';
+      }
+    }
+
+    function escapeHtml(s){
+      return (s||'').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'<','>':'>','\'':'&#39;','"':'"'}[c]));
+    }
+
+    function fillForm(ex){
+      document.getElementById('desc').value = ex.desc || '';
+      document.getElementById('amount').value = ex.amount ?? '';
+      document.getElementById('date').value = ex.date || todayISO();
+      document.getElementById('category').value = ex.category || '';
+      document.getElementById('method').value = ex.method || 'Cash';
+      document.getElementById('note').value = ex.note || '';
+      document.getElementById('desc').focus();
+
+      // store editing id
+      document.getElementById('expenseForm').dataset.editId = ex.id;
+    }
+
+    function clearForm(){
+      document.getElementById('expenseForm').dataset.editId = '';
+      document.getElementById('desc').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('date').value = todayISO();
+      document.getElementById('category').value = '';
+      document.getElementById('method').value = 'Cash';
+      document.getElementById('note').value = '';
+    }
+
+    function trainModel(){
+      // Use all expenses with labeled categories
+      const examples = state.expenses
+        .filter(e => (e.category && e.category.trim().length>0))
+        .map(e => ({text: e.desc, category: e.category}));
+
+      if(examples.length < 4){
+        state.model = null;
+        state.trained = false;
+        save();
+        renderModelMeta();
+        setAIOutput('Need at least 4 categorized expenses to train. Save a few expenses with correct categories first.');
+        return;
+      }
+
+      state.model = trainNaiveBayes(examples);
+      state.trained = true;
+      save();
+      renderModelMeta();
+      setAIOutput(`Training complete. Learned ${examples.length} labeled expenses across ${Object.keys(state.model.classes).length} categories.`);
+    }
+
+    function setAIOutput(text){
+      document.getElementById('aiOutput').textContent = text;
+    }
+
+    function renderModelMeta(){
+      const meta = document.getElementById('modelMeta');
+      if(!state.trained || !state.model){
+        meta.textContent = 'Model not trained yet.';
+        return;
+      }
+      const cats = Object.keys(state.model.classes).length;
+      let docs = 0;
+      for(const k of Object.keys(state.model.classes)) docs += state.model.classes[k].docCount;
+      meta.textContent = `Trained: ${cats} categories • Docs: ${docs} • Type: Naive Bayes`; 
+    }
+
+    function autoCategorize(){
+      const desc = document.getElementById('desc').value.trim();
+      if(!desc){
+        setAIOutput('Type a description first, then use Auto-categorize.');
+        return;
+      }
+      if(!state.trained || !state.model){
+        setAIOutput('Model not trained yet. Click “Train model” or save a few labeled expenses first.');
+        return;
+      }
+      const pred = predictCategory(state.model, desc);
+      document.getElementById('category').value = pred.category;
+      setAIOutput(`AI suggestion: ${pred.category} (confidence ${(pred.confidence*100).toFixed(0)}%).`);
+    }
+
+    function refreshInsights(){
+      const all = state.expenses;
+      const total = all.reduce((s,e)=> s + Number(e.amount||0), 0);
+
+      const nowKey = monthKey(todayISO());
+      const monthTotal = all
+        .filter(e => monthKey(e.date) === nowKey)
+        .reduce((s,e)=> s + Number(e.amount||0), 0);
+
+      const byCat = {};
+      for(const e of all){
+        const c = e.category || 'Other';
+        byCat[c] = (byCat[c]||0) + Number(e.amount||0);
+      }
+      const topCat = Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0]?.[0] || '—';
+
+      document.getElementById('statTotal').textContent = currency(total);
+      document.getElementById('statMonth').textContent = currency(monthTotal);
+      document.getElementById('statTopCat').textContent = topCat;
+
+      const budget = Number(document.getElementById('budget').value || 0);
+      const pct = budget>0 ? (monthTotal / budget) : 0;
+
+      let msg = '';
+      if(budget<=0){
+        msg = 'Set a monthly budget to see alerts.';
+      } else if(pct < 0.6){
+        msg = `✅ On track. Used ${(pct*100).toFixed(0)}% of your budget (${currency(monthTotal)} / ${currency(budget)}).`;
+      } else if(pct < 0.85){
+        msg = `⚠️ You're at ${(pct*100).toFixed(0)}% of budget (${currency(monthTotal)} / ${currency(budget)}). Consider slowing down spending.`;
+      } else if(pct < 1){
+        msg = `🚨 Warning: ${(pct*100).toFixed(0)}% of budget used! Only ${currency(budget - monthTotal)} remaining. Cut non-essentials now.`;
+      } else {
+        msg = `❌ Budget exceeded by ${currency(monthTotal - budget)}! You're at ${(pct*100).toFixed(0)}% of your limit. Review Shopping/Entertainment.`;
+      }
+
+      document.getElementById('budgetMsg').textContent = msg;
+
+      // Trend sparkline with canvas
+      const months = new Map();
+      for(const e of all){
+        const k = monthKey(e.date);
+        months.set(k, (months.get(k)||0) + Number(e.amount||0));
+      }
+      const keys = [...months.keys()].sort();
+      const last4 = keys.slice(-4);
+      const arr = last4.map(k => months.get(k));
+      const trend = arr.length ? (arr[arr.length-1] - (arr[0]||0)) : 0;
+
+      const trendViz = document.getElementById('trendViz');
+      if(arr.length > 1){
+        // Draw SVG sparkline
+        const max = Math.max(...arr, 1);
+        const w = 240, h = 54;
+        const pts = arr.map((v,i) => {
+          const x = Math.round((i / (arr.length-1)) * (w-20)) + 10;
+          const y = Math.round(h - 8 - ((v/max) * (h-18)));
+          return `${x},${y}`;
+        });
+        const lineColor = trend > 0 ? '#fb7185' : (trend < 0 ? '#34d399' : '#6ee7ff');
+        const areaPath = `M${pts[0]} ` + pts.slice(1).map(p=>`L${p}`).join(' ') + ` L${pts[pts.length-1].split(',')[0]},${h} L10,${h} Z`;
+        const labels = last4.map(k => { const [y,m] = k.split('-'); return new Date(+y,+m-1,1).toLocaleString('default',{month:'short'})+' '+y.slice(2); });
+        const dotsSvg = pts.map((p,i) => {
+          const [x,y] = p.split(',');
+          return `<circle cx="${x}" cy="${y}" r="4" fill="${lineColor}" stroke="rgba(11,16,32,.8)" stroke-width="2"/>
+                  <text x="${x}" y="${h}" text-anchor="middle" fill="rgba(159,176,208,.6)" font-size="9">${labels[i]}</text>`;
+        }).join('');
+        trendViz.innerHTML = `<svg width="100%" viewBox="0 0 ${w} ${h+12}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;">
+          <defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${lineColor}" stop-opacity=".25"/><stop offset="100%" stop-color="${lineColor}" stop-opacity=".03"/></linearGradient></defs>
+          <path d="${areaPath}" fill="url(#areaGrad)"/>
+          <polyline points="${pts.join(' ')}" fill="none" stroke="${lineColor}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          ${dotsSvg}
+        </svg><div style="font-size:11px;color:var(--muted);margin-top:4px;text-align:center;">${trend > 0 ? '📈 Spending rising' : (trend < 0 ? '📉 Spending dropping' : '⚖️ Spending stable')}</div>`;
+        trendViz.style.background = 'none';
+        trendViz.style.border = 'none';
+        trendViz.style.height = 'auto';
+        trendViz.style.justifyContent = 'flex-start';
+        trendViz.style.alignItems = 'flex-start';
+        trendViz.style.padding = '8px 4px 0';
+      } else {
+        trendViz.textContent = 'Record expenses across multiple months for a trend view.';
+        trendViz.style.cssText = '';
+      }
+    }
+
+    /* ── Smart Suggestions Engine ───────────────────── */
+    const CAT_COLORS = {
+      Food:'#f59e0b', Transport:'#6ee7ff', Shopping:'#a78bfa',
+      Bills:'#fb7185', Health:'#34d399', Entertainment:'#f472b6',
+      Education:'#38bdf8', Travel:'#fb923c', Other:'#9fb0d0'
+    };
+    const CAT_ADVICE = {
+      Food: { tip:'Meal prepping or cooking at home can save 40–60% vs dining out.', icon:'🍽️' },
+      Transport: { tip:'Consider carpooling, monthly passes, or cycling for short trips.', icon:'🚗' },
+      Shopping: { tip:'Try a 24-hour rule before buying non-essentials to curb impulse spending.', icon:'🛍️' },
+      Bills: { tip:'Review subscriptions yearly—most people pay for services they no longer use.', icon:'📋' },
+      Health: { tip:'Preventive care & gym memberships can reduce long-term healthcare costs.', icon:'💊' },
+      Entertainment: { tip:'Set a weekly cap for entertainment to enjoy guilt-free spending.', icon:'🎬' },
+      Education: { tip:'Look for free alternatives: MOOCs, YouTube, or library resources.', icon:'📚' },
+      Travel: { tip:'Book 6–8 weeks in advance and use incognito mode for the best fares.', icon:'✈️' },
+      Other: { tip:'Categorize "Other" expenses to get more precise AI recommendations.', icon:'📦' }
+    };
+
+    function generateSuggestions(){
+      const panel = document.getElementById('suggestionPanel');
+      const all = state.expenses;
+      if(!all.length){
+        panel.innerHTML = '<div class="suggestions-empty">No expenses yet. Add some expenses to see your personalized analysis.</div>';
+        return;
+      }
+
+      const cards = [];
+      const nowKey = monthKey(todayISO());
+      const monthExpenses = all.filter(e => monthKey(e.date) === nowKey);
+      const monthTotal = monthExpenses.reduce((s,e)=> s + Number(e.amount||0), 0);
+      const allTotal = all.reduce((s,e)=> s + Number(e.amount||0), 0);
+      const budget = Number(document.getElementById('budget').value || 0);
+
+      // Category breakdown this month
+      const byCatMonth = {};
+      for(const e of monthExpenses){
+        const c = e.category || 'Other';
+        byCatMonth[c] = (byCatMonth[c]||0) + Number(e.amount||0);
+      }
+      const catEntries = Object.entries(byCatMonth).sort((a,b)=>b[1]-a[1]);
+
+      // 1. Category breakdown card
+      if(catEntries.length > 0){
+        const maxAmt = catEntries[0][1];
+        const barsHtml = catEntries.slice(0,5).map(([cat,amt])=>{
+          const pct = maxAmt > 0 ? (amt/maxAmt)*100 : 0;
+          const color = CAT_COLORS[cat] || '#9fb0d0';
+          return `<div class="cat-bar-row">
+            <div class="cat-bar-label">${cat}</div>
+            <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct.toFixed(1)}%;background:${color};"></div></div>
+            <div class="cat-bar-amt">${currency(amt)}</div>
+          </div>`;
+        }).join('');
+        cards.push(`<div class="suggestion-card tip">
+          <div class="sugg-icon">📊</div>
+          <div class="sugg-body">
+            <div class="sugg-title">This Month's Breakdown</div>
+            <div class="sugg-text">You've spent ${currency(monthTotal)} this month across ${catEntries.length} categories.</div>
+            <div class="cat-bar-wrap">${barsHtml}</div>
+          </div>
+        </div>`);
+      }
+
+      // 2. Top category advice
+      if(catEntries.length > 0){
+        const [topCat, topAmt] = catEntries[0];
+        const advice = CAT_ADVICE[topCat] || CAT_ADVICE.Other;
+        const pctOfMonth = monthTotal > 0 ? (topAmt/monthTotal*100).toFixed(0) : 0;
+        const cardType = (topCat === 'Shopping' || topCat === 'Entertainment') ? 'warn' : 'tip';
+        cards.push(`<div class="suggestion-card ${cardType}">
+          <div class="sugg-icon">${advice.icon}</div>
+          <div class="sugg-body">
+            <div class="sugg-title">Top Spend: ${topCat} (${pctOfMonth}%)</div>
+            <div class="sugg-text">${currency(topAmt)} this month on ${topCat}.</div>
+            <div class="sugg-tip">${advice.tip}</div>
+          </div>
+        </div>`);
+      }
+
+      // 3. Budget status card
+      if(budget > 0 && monthTotal > 0){
+        const pct = monthTotal / budget;
+        const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth()+1, 0).getDate();
+        const dayOfMonth = new Date().getDate();
+        const dailyRate = monthTotal / dayOfMonth;
+        const projected = dailyRate * daysInMonth;
+        const projPct = projected / budget;
+        let cardType = 'good', icon = '✅', title = 'Budget on Track';
+        if(pct >= 1){ cardType='alert'; icon='❌'; title='Budget Exceeded'; }
+        else if(pct >= 0.85){ cardType='alert'; icon='🚨'; title='Budget Critical'; }
+        else if(pct >= 0.6){ cardType='warn'; icon='⚠️'; title='Budget Watch'; }
+        cards.push(`<div class="suggestion-card ${cardType}">
+          <div class="sugg-icon">${icon}</div>
+          <div class="sugg-body">
+            <div class="sugg-title">${title}</div>
+            <div class="sugg-text">You've used ${(pct*100).toFixed(0)}% of your ${currency(budget)} budget with ${daysInMonth - dayOfMonth} days remaining.</div>
+            <div class="sugg-value">📈 Projected end-of-month: ${currency(projected)} (${(projPct*100).toFixed(0)}% of budget)</div>
+            ${projPct > 1 ? '<div class="sugg-tip">🔴 At this rate you will overspend. Try to limit spending to ' + currency((budget - monthTotal) / Math.max(daysInMonth - dayOfMonth, 1)) + '/day.</div>' : ''}
+          </div>
+        </div>`);
+      }
+
+      // 4. Monthly trend suggestion
+      const months = new Map();
+      for(const e of all){
+        const k = monthKey(e.date);
+        months.set(k, (months.get(k)||0) + Number(e.amount||0));
+      }
+      const sortedMonths = [...months.keys()].sort();
+      if(sortedMonths.length >= 2){
+        const prev = months.get(sortedMonths[sortedMonths.length-2]) || 0;
+        const curr = months.get(nowKey) || monthTotal;
+        const diff = curr - prev;
+        const diffPct = prev > 0 ? Math.abs(diff/prev*100).toFixed(0) : 0;
+        if(Math.abs(diff) > 10){
+          const isRising = diff > 0;
+          cards.push(`<div class="suggestion-card ${isRising ? 'warn' : 'good'}">
+            <div class="sugg-icon">${isRising ? '📈' : '📉'}</div>
+            <div class="sugg-body">
+              <div class="sugg-title">${isRising ? 'Spending Increased' : 'Spending Decreased'}</div>
+              <div class="sugg-text">vs last month: ${isRising ? '+' : ''}${currency(diff)} (${isRising ? '+' : '-'}${diffPct}%)</div>
+              <div class="sugg-tip">${isRising ? '💡 Identify which categories grew and set a cap to contain the increase.' : '🎉 Great job! You reduced spending. Keep it up or redirect savings to an investment.'}</div>
+            </div>
+          </div>`);
+        }
+      }
+
+      // 5. Savings opportunity: if any discretionary category > 20% of month
+      const discretionary = ['Shopping','Entertainment','Travel'];
+      const discTotal = catEntries.filter(([c])=>discretionary.includes(c)).reduce((s,[,v])=>s+v,0);
+      const discPct = monthTotal > 0 ? discTotal/monthTotal : 0;
+      if(discPct > 0.25 && monthTotal > 0){
+        const potential = (discTotal * 0.2).toFixed(0);
+        cards.push(`<div class="suggestion-card warn">
+          <div class="sugg-icon">💰</div>
+          <div class="sugg-body">
+            <div class="sugg-title">Savings Opportunity</div>
+            <div class="sugg-text">${(discPct*100).toFixed(0)}% of your spending (${currency(discTotal)}) is discretionary (Shopping, Entertainment, Travel).</div>
+            <div class="sugg-tip">💡 Cutting discretionary by 20% could save you ~${currency(potential)} this month.</div>
+          </div>
+        </div>`);
+      }
+
+      // 6. Payment method insight
+      const byMethod = {};
+      for(const e of all){ byMethod[e.method||'Cash'] = (byMethod[e.method||'Cash']||0) + 1; }
+      const topMethod = Object.entries(byMethod).sort((a,b)=>b[1]-a[1])[0];
+      if(topMethod && topMethod[1] > 3){
+        const methodTips = {
+          Cash: 'Cash spending is harder to track. Consider digital payments for better expense visibility.',
+          Card: 'Great! Card payments make it easy to track and analyze your spending automatically.',
+          UPI: 'UPI is great for tracking. Check your UPI statement monthly to stay on top of spend.',
+          'Bank Transfer': 'Bank transfers are reliable for large payments. Verify each transfer against your records.'
+        };
+        cards.push(`<div class="suggestion-card tip">
+          <div class="sugg-icon">💳</div>
+          <div class="sugg-body">
+            <div class="sugg-title">Most Used: ${topMethod[0]} (${topMethod[1]} transactions)</div>
+            <div class="sugg-text">${methodTips[topMethod[0]] || 'Review your payment methods for better tracking.'}</div>
+          </div>
+        </div>`);
+      }
+
+      if(cards.length === 0){
+        panel.innerHTML = '<div class="suggestions-empty">Add more expenses to unlock personalized insights.</div>';
+      } else {
+        panel.innerHTML = cards.join('');
+      }
+    }
+
+    function summarize(){
+      const all = state.expenses;
+      if(!all.length){
+        setAIOutput('No data yet—add expenses to generate a summary.');
+        return;
+      }
+
+      // Heuristic summarizer (LLM placeholder)
+      const nowKey = monthKey(todayISO());
+      const month = all.filter(e => monthKey(e.date) === nowKey);
+      const total = all.reduce((s,e)=> s + Number(e.amount||0), 0);
+      const monthTotal = month.reduce((s,e)=> s + Number(e.amount||0), 0);
+
+      const byCat = {};
+      for(const e of month){
+        const c = e.category || 'Other';
+        byCat[c] = (byCat[c]||0) + Number(e.amount||0);
+      }
+      const top = Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];
+
+      const recommended = [];
+      if(top){
+        const [cat, amt] = top;
+        if(cat === 'Shopping' || cat === 'Entertainment') recommended.push('Try setting a smaller weekly cap for discretionary spending.');
+        if(cat === 'Bills') recommended.push('Review subscriptions and negotiate recurring costs when possible.');
+        if(cat === 'Transport') recommended.push('Consider batching trips or using cheaper commute options.');
+      }
+      if(!recommended.length) recommended.push('Keep an eye on your top category and validate it against your goals.');
+
+      setAIOutput(
+        `Summary:\n`+
+        `• All-time total: ${currency(total)}\n`+
+        `• This month: ${currency(monthTotal)}\n`+
+        `• Top category this month: ${top ? top[0] : '—'}\n`+
+        `• Suggestion: ${recommended.join(' ')}`
+      );
+    }
+
+    // Export/import
+    function exportJSON(){
+      const payload = {expenses: state.expenses, model: state.model, trained: state.trained, exportedAt: new Date().toISOString()};
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smart-expense-export.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAll(){
+      if(!confirm('Reset all local data and retrain?')) return;
+      state.expenses = [];
+      state.model = null;
+      state.trained = false;
+      document.getElementById('category').value = '';
+      save();
+      renderExpenses();
+      refreshInsights();
+      renderModelMeta();
+      setAIOutput('Data reset. Add labeled expenses to train again.');
+      clearForm();
+    }
+
+    // ── Calendar Picker Logic ──────────────────────────────────
+    const calState = { year: 0, month: 0, selected: null };
+
+    function calSetDate(iso){
+      // iso: 'YYYY-MM-DD'
+      document.getElementById('date').value = iso;
+      const [y,m,d] = iso.split('-').map(Number);
+      const dateObj = new Date(y,m-1,d);
+      const label = dateObj.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+      document.getElementById('dateDisplay').textContent = label;
+      calState.selected = iso;
+    }
+
+    function calRender(){
+      const { year, month, selected } = calState;
+      const today = todayISO();
+      const [ty,tm,td] = today.split('-').map(Number);
+
+      // Header
+      const monthName = new Date(year, month, 1).toLocaleString('default',{month:'long'});
+      document.getElementById('calMonthYr').textContent = `${monthName} ${year}`;
+
+      // Build day cells
+      const grid = document.getElementById('calGrid');
+      // Remove old day cells (keep DOW headers = first 7 children)
+      while(grid.children.length > 7) grid.removeChild(grid.lastChild);
+
+      const firstDay = new Date(year, month, 1).getDay(); // 0=Sun
+      const daysInMonth = new Date(year, month+1, 0).getDate();
+      const prevMonthDays = new Date(year, month, 0).getDate();
+
+      // Previous month filler
+      for(let i = firstDay - 1; i >= 0; i--){
+        const cell = document.createElement('div');
+        cell.className = 'cal-day other-month';
+        const d = prevMonthDays - i;
+        const pm = month === 0 ? 12 : month;
+        const py = month === 0 ? year-1 : year;
+        cell.textContent = d;
+        const iso = `${py}-${String(pm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        cell.addEventListener('click', ()=>{ calSetDate(iso); closeCalendar(); });
+        grid.appendChild(cell);
+      }
+
+      // Current month
+      for(let d = 1; d <= daysInMonth; d++){
+        const cell = document.createElement('div');
+        const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        let cls = 'cal-day';
+        if(iso === today) cls += ' today';
+        if(iso === selected) cls += ' selected';
+        cell.className = cls;
+        cell.textContent = d;
+        cell.addEventListener('click', ()=>{ calSetDate(iso); closeCalendar(); });
+        grid.appendChild(cell);
+      }
+
+      // Next month filler
+      const totalCells = firstDay + daysInMonth;
+      const trailing = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+      for(let d = 1; d <= trailing; d++){
+        const cell = document.createElement('div');
+        cell.className = 'cal-day other-month';
+        const nm = month === 11 ? 1 : month + 2;
+        const ny = month === 11 ? year + 1 : year;
+        const iso = `${ny}-${String(nm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        cell.textContent = d;
+        cell.addEventListener('click', ()=>{ calSetDate(iso); closeCalendar(); });
+        grid.appendChild(cell);
+      }
+    }
+
+    function openCalendar(){
+      const popup = document.getElementById('calPopup');
+      const trigger = document.getElementById('dateTrigger');
+      popup.classList.add('open');
+      trigger.setAttribute('aria-expanded','true');
+      // Init to selected or today
+      const today = todayISO();
+      const base = calState.selected || today;
+      const [y,m] = base.split('-').map(Number);
+      calState.year = y; calState.month = m-1;
+      calRender();
+    }
+
+    function closeCalendar(){
+      document.getElementById('calPopup').classList.remove('open');
+      document.getElementById('dateTrigger').setAttribute('aria-expanded','false');
+    }
+
+    // Event wiring
+    document.addEventListener('DOMContentLoaded', ()=>{
+      load();
+
+      // Init calendar to today
+      const today = todayISO();
+      calSetDate(today);
+      const [ty,tm] = today.split('-').map(Number);
+      calState.year = ty; calState.month = tm-1;
+
+      document.getElementById('toggleAutoTrain').checked = state.autoTrain;
+
+      renderExpenses();
+      renderModelMeta();
+      refreshInsights();
+
+      // Calendar controls
+      document.getElementById('dateTrigger').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const popup = document.getElementById('calPopup');
+        if(popup.classList.contains('open')) closeCalendar();
+        else openCalendar();
+      });
+
+      document.getElementById('calPrev').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        calState.month--;
+        if(calState.month < 0){ calState.month = 11; calState.year--; }
+        calRender();
+      });
+
+      document.getElementById('calNext').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        calState.month++;
+        if(calState.month > 11){ calState.month = 0; calState.year++; }
+        calRender();
+      });
+
+      document.getElementById('calTodayBtn').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const t = todayISO();
+        const [y,m] = t.split('-').map(Number);
+        calState.year = y; calState.month = m-1;
+        calSetDate(t);
+        calRender();
+        closeCalendar();
+      });
+
+      // Close calendar when clicking outside
+      document.addEventListener('click', (e)=>{
+        if(!document.getElementById('datePickerWrap').contains(e.target)){
+          closeCalendar();
+        }
+      });
+
+      document.getElementById('btnAutoCategorize').addEventListener('click', autoCategorize);
+      document.getElementById('btnTrain').addEventListener('click', trainModel);
+      document.getElementById('btnSummarize').addEventListener('click', summarize);
+      document.getElementById('btnRefreshInsights').addEventListener('click', refreshInsights);
+            document.getElementById('btnReset').addEventListener('click', resetAll);
+      document.getElementById('btnClearForm').addEventListener('click', clearForm);
+      document.getElementById('btnRefreshSuggestions').addEventListener('click', generateSuggestions);
+
+      document.getElementById('toggleAutoTrain').addEventListener('change', (e)=>{
+        state.autoTrain = e.target.checked;
+        save();
+      });
+
+      document.getElementById('expenseForm').addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const form = e.target;
+        const editId = form.dataset.editId;
+
+        const desc = document.getElementById('desc').value.trim();
+        const amount = Number(document.getElementById('amount').value);
+        const date = document.getElementById('date').value;
+        const category = document.getElementById('category').value || 'Other';
+        const method = document.getElementById('method').value || 'Cash';
+        const note = document.getElementById('note').value.trim();
+
+        if(!desc || !date || !(amount>=0)) return;
+
+        if(editId){
+          const idx = state.expenses.findIndex(x=>x.id===editId);
+          if(idx>=0){
+            state.expenses[idx] = {...state.expenses[idx], desc, amount, date, category, method, note};
+          }
+          form.dataset.editId = '';
+        } else {
+          state.expenses.unshift({id: uid(), desc, amount, date, category, method, note});
+        }
+
+        if(state.autoTrain){
+          state.trained = false;
+          state.model = null;
+        }
+
+        save();
+        renderExpenses();
+        refreshInsights();
+        renderModelMeta();
+        setAIOutput('Expense saved. Train the model again to update predictions.');
+        // Auto-regenerate suggestions after saving
+        if(state.expenses.length > 0) generateSuggestions();
+        clearForm();
+      });
+    });
+
+    // Patch clearForm to reset calendar display too
+    const _origClearForm = clearForm;
+    clearForm = function(){
+      _origClearForm();
+      const t = todayISO();
+      calSetDate(t);
+      const [y,m] = t.split('-').map(Number);
+      calState.year = y; calState.month = m-1;
+    };
+  </script>
+</body>
+</html>
+
